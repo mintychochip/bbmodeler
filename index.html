@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>bb-vibecoder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1f2937; }
+    ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+    .chat-container { scroll-behavior: smooth; }
+    .bb-preview pre { white-space: pre-wrap; word-wrap: break-word; }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <button id="toggleLibrary" class="p-2 hover:bg-gray-700 rounded-lg transition-colors" title="Toggle Library">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+        </svg>
+      </button>
+      <h1 class="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+        bb-vibecoder
+      </h1>
+    </div>
+    <div class="flex items-center gap-2 text-sm text-gray-400">
+      <span class="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+      AI-powered Blockbench modeling
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Chat History -->
+      <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4 chat-container">
+        <div class="text-center text-gray-500 mt-20">
+          <div class="text-4xl mb-2">🎨</div>
+          <p class="text-lg">Welcome to bb-vibecoder</p>
+          <p class="text-sm mt-1">Describe a Blockbench model in plain English and I'll generate it for you</p>
+        </div>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="loadingIndicator" class="hidden px-4 pb-4">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+          <div class="bg-gray-800 rounded-2xl rounded-tl-none px-4 py-3">
+            <p class="text-gray-300">Generating your model...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="border-t border-gray-700 p-4 bg-gray-800 shrink-0">
+        <div class="flex gap-3">
+          <input
+            type="text"
+            id="promptInput"
+            placeholder="Describe your model... (e.g., 'a wizard hat with a wide gold brim')"
+            class="flex-1 bg-gray-700 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+          >
+          <button
+            id="generateBtn"
+            class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold px-6 py-3 rounded-xl transition-all transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          >
+            Generate
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Library Sidebar -->
+    <aside id="librarySidebar" class="hidden w-80 bg-gray-800 border-l border-gray-700 flex flex-col shrink-0">
+      <div class="p-4 border-b border-gray-700">
+        <h2 class="font-semibold text-lg flex items-center gap-2">
+          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+          </svg>
+          Saved Models
+        </h2>
+      </div>
+      <div id="libraryList" class="flex-1 overflow-y-auto p-2 space-y-2">
+        <!-- Saved models will appear here -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- Save Modal -->
+  <div id="saveModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-800 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-700">
+      <h3 class="text-lg font-semibold mb-4">Save to Library</h3>
+      <input
+        type="text"
+        id="modelNameInput"
+        placeholder="Model name"
+        class="w-full bg-gray-700 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 mb-4"
+      >
+      <div class="flex gap-3 justify-end">
+        <button id="cancelSave" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">
+          Cancel
+        </button>
+        <button id="confirmSave" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-2 rounded-xl transition-colors">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-800 rounded-2xl p-6 w-full max-w-2xl shadow-2xl border border-gray-700 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="detailModalTitle" class="text-lg font-semibold"></h3>
+        <button id="closeDetailModal" class="p-1 hover:bg-gray-700 rounded-lg transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="detailModalContent" class="flex-1 overflow-y-auto space-y-4">
+        <!-- Model details will appear here -->
+      </div>
+      <div class="flex gap-3 justify-end mt-4 pt-4 border-t border-gray-700">
+        <button id="downloadFromDetail" class="bg-gray-700 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-xl transition-colors flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download .bb
+        </button>
+        <button id="loadToChat" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-2 rounded-xl transition-colors">
+          Load to Chat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let currentModel = null;
+    let currentSaveCallback = null;
+
+    // DOM Elements
+    const chatHistory = document.getElementById('chatHistory');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const promptInput = document.getElementById('promptInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const librarySidebar = document.getElementById('librarySidebar');
+    const toggleLibrary = document.getElementById('toggleLibrary');
+    const libraryList = document.getElementById('libraryList');
+    const saveModal = document.getElementById('saveModal');
+    const modelNameInput = document.getElementById('modelNameInput');
+    const cancelSave = document.getElementById('cancelSave');
+    const confirmSave = document.getElementById('confirmSave');
+    const detailModal = document.getElementById('detailModal');
+    const detailModalTitle = document.getElementById('detailModalTitle');
+    const detailModalContent = document.getElementById('detailModalContent');
+    const closeDetailModal = document.getElementById('closeDetailModal');
+    const downloadFromDetail = document.getElementById('downloadFromDetail');
+    const loadToChat = document.getElementById('loadToChat');
+
+    // Toggle library sidebar
+    toggleLibrary.addEventListener('click', () => {
+      librarySidebar.classList.toggle('hidden');
+    });
+
+    // Add user message to chat
+    function addUserMessage(text) {
+      const msg = document.createElement('div');
+      msg.className = 'flex justify-end';
+      msg.innerHTML = `
+        <div class="bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl rounded-tr-none px-4 py-3 max-w-[80%]">
+          <p class="text-white">${escapeHtml(text)}</p>
+        </div>
+      `;
+      chatHistory.appendChild(msg);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    // Add assistant response to chat
+    function addAssistantResponse(dsl, bb, prompt) {
+      const id = 'response-' + Date.now();
+      const msg = document.createElement('div');
+      msg.id = id;
+      msg.className = 'flex items-start gap-3';
+      msg.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shrink-0">
+          <span class="text-xs font-bold">AI</span>
+        </div>
+        <div class="flex-1 bg-gray-800 rounded-2xl rounded-tl-none px-4 py-4 space-y-4">
+          <!-- DSL Output -->
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-xs font-semibold text-purple-400 uppercase tracking-wide">DSL Output</span>
+            </div>
+            <div class="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre class="text-sm text-gray-300 font-mono"><code>${escapeHtml(dsl)}</code></pre>
+            </div>
+          </div>
+
+          <!-- .bb Preview (Collapsible) -->
+          <div>
+            <button onclick="toggleBbPreview('${id}')" class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-2">
+              <svg id="${id}-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+              <span class="font-semibold uppercase tracking-wide">Compiled .bb Preview</span>
+            </button>
+            <div id="${id}-bb-content" class="hidden bg-gray-900 rounded-lg p-3 overflow-x-auto bb-preview">
+              <pre class="text-sm text-gray-300 font-mono"><code>${escapeHtml(JSON.stringify(bb, null, 2))}</code></pre>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button onclick="downloadBb('${id}')" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Download .bb
+            </button>
+            <button onclick="saveToLibrary('${id}')" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+              </svg>
+              Save to Library
+            </button>
+            <button onclick="requestRevision('${prompt}', '${id}')" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              Revision
+            </button>
+          </div>
+        </div>
+      `;
+      chatHistory.appendChild(msg);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+
+      // Store the data for this response
+      msg.dataset.dsl = dsl;
+      msg.dataset.bb = JSON.stringify(bb);
+      msg.dataset.prompt = prompt;
+
+      return id;
+    }
+
+    // Add error message to chat
+    function addErrorMessage(text) {
+      const msg = document.createElement('div');
+      msg.className = 'flex items-start gap-3';
+      msg.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div class="bg-red-900/30 border border-red-700 rounded-2xl rounded-tl-none px-4 py-3">
+          <p class="text-red-300">${escapeHtml(text)}</p>
+        </div>
+      `;
+      chatHistory.appendChild(msg);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    // Toggle .bb preview visibility
+    function toggleBbPreview(id) {
+      const content = document.getElementById(id + '-bb-content');
+      const chevron = document.getElementById(id + '-chevron');
+      content.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    // Download .bb file
+    function downloadBb(id) {
+      const responseEl = document.getElementById(id);
+      if (!responseEl) return;
+      const bbData = JSON.parse(responseEl.dataset.bb);
+      const blob = new Blob([JSON.stringify(bbData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'model.bb';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Save to library
+    function saveToLibrary(id) {
+      const responseEl = document.getElementById(id);
+      if (!responseEl) return;
+      currentModel = {
+        dsl: responseEl.dataset.dsl,
+        bb: JSON.parse(responseEl.dataset.bb),
+        prompt: responseEl.dataset.prompt
+      };
+      currentSaveCallback = async () => {
+        const name = modelNameInput.value.trim() || 'Untitled Model';
+        try {
+          const res = await fetch('/api/library', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: name,
+              prompt: currentModel.prompt,
+              bb: currentModel.bb
+            })
+          });
+          if (!res.ok) throw new Error('Failed to save');
+          const data = await res.json();
+          showToast('Model saved to library!');
+          loadLibrary();
+        } catch (err) {
+          addErrorMessage('Failed to save model: ' + err.message);
+        }
+      };
+      modelNameInput.value = '';
+      saveModal.classList.remove('hidden');
+      modelNameInput.focus();
+    }
+
+    // Request revision
+    function requestRevision(originalPrompt, id) {
+      const responseEl = document.getElementById(id);
+      if (!responseEl) return;
+      const revisionPrompt = `Revise the following model: ${originalPrompt}. Make it better.`;
+      promptInput.value = revisionPrompt;
+      promptInput.focus();
+    }
+
+    // Generate model
+    async function generateModel() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      // Clear welcome message if present
+      const welcome = chatHistory.querySelector('.text-center.text-gray-500');
+      if (welcome) welcome.remove();
+
+      addUserMessage(prompt);
+      promptInput.value = '';
+      generateBtn.disabled = true;
+      loadingIndicator.classList.remove('hidden');
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Generation failed');
+        }
+
+        const data = await res.json();
+        loadingIndicator.classList.add('hidden');
+
+        if (data.error) {
+          addErrorMessage(data.error);
+        } else {
+          addAssistantResponse(data.dsl, data.bb, prompt);
+        }
+      } catch (err) {
+        loadingIndicator.classList.add('hidden');
+        addErrorMessage('Error: ' + err.message);
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    // Load library
+    async function loadLibrary() {
+      try {
+        const res = await fetch('/api/library');
+        if (!res.ok) throw new Error('Failed to load library');
+        const data = await res.json();
+        renderLibrary(data.models || []);
+      } catch (err) {
+        console.error('Failed to load library:', err);
+      }
+    }
+
+    // Render library list
+    function renderLibrary(models) {
+      if (models.length === 0) {
+        libraryList.innerHTML = `
+          <div class="text-center text-gray-500 py-8">
+            <p class="text-sm">No saved models yet</p>
+          </div>
+        `;
+        return;
+      }
+
+      libraryList.innerHTML = models.map(model => `
+        <div class="p-3 bg-gray-700/50 hover:bg-gray-700 rounded-xl cursor-pointer transition-colors group" onclick="viewLibraryModel('${model.id}')">
+          <div class="flex items-center justify-between">
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-white truncate">${escapeHtml(model.name)}</p>
+              <p class="text-xs text-gray-400 mt-1">${new Date(model.created_at).toLocaleDateString()}</p>
+            </div>
+            <button onclick="event.stopPropagation(); downloadLibraryModel('${model.id}')" class="p-1.5 opacity-0 group-hover:opacity-100 hover:bg-gray-600 rounded-lg transition-all" title="Download">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // View library model details
+    let currentLibraryModelId = null;
+
+    async function viewLibraryModel(id) {
+      try {
+        const res = await fetch(`/api/library/${id}`);
+        if (!res.ok) throw new Error('Failed to load model');
+        const model = await res.json();
+        currentLibraryModelId = id;
+
+        detailModalTitle.textContent = model.name;
+        detailModalContent.innerHTML = `
+          <div>
+            <p class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-2">Prompt</p>
+            <p class="text-sm text-gray-300">${escapeHtml(model.prompt)}</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-2">DSL</p>
+            <div class="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre class="text-sm text-gray-300 font-mono"><code>${escapeHtml(model.dsl || 'N/A')}</code></pre>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-2">Compiled .bb</p>
+            <div class="bg-gray-900 rounded-lg p-3 overflow-x-auto bb-preview max-h-64">
+              <pre class="text-sm text-gray-300 font-mono"><code>${escapeHtml(JSON.stringify(model.bb, null, 2))}</code></pre>
+            </div>
+          </div>
+        `;
+        detailModal.classList.remove('hidden');
+      } catch (err) {
+        addErrorMessage('Failed to load model: ' + err.message);
+      }
+    }
+
+    // Download model from library
+    async function downloadLibraryModel(id) {
+      try {
+        const res = await fetch(`/api/library/${id}`);
+        if (!res.ok) throw new Error('Failed to load model');
+        const model = await res.json();
+        const blob = new Blob([JSON.stringify(model.bb, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${model.name || 'model'}.bb`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        addErrorMessage('Failed to download: ' + err.message);
+      }
+    }
+
+    // Show toast notification
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-xl shadow-lg z-50 animate-pulse';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }
+
+    // Escape HTML
+    function escapeHtml(text) {
+      if (typeof text !== 'string') return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event listeners
+    generateBtn.addEventListener('click', generateModel);
+    promptInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') generateModel();
+    });
+
+    cancelSave.addEventListener('click', () => {
+      saveModal.classList.add('hidden');
+      currentModel = null;
+      currentSaveCallback = null;
+    });
+
+    confirmSave.addEventListener('click', () => {
+      if (currentSaveCallback) {
+        currentSaveCallback();
+      }
+      saveModal.classList.add('hidden');
+      currentModel = null;
+      currentSaveCallback = null;
+    });
+
+    modelNameInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && currentSaveCallback) {
+        currentSaveCallback();
+        saveModal.classList.add('hidden');
+        currentModel = null;
+        currentSaveCallback = null;
+      }
+    });
+
+    closeDetailModal.addEventListener('click', () => {
+      detailModal.classList.add('hidden');
+      currentLibraryModelId = null;
+    });
+
+    downloadFromDetail.addEventListener('click', () => {
+      if (currentLibraryModelId) {
+        downloadLibraryModel(currentLibraryModelId);
+      }
+    });
+
+    loadToChat.addEventListener('click', async () => {
+      if (!currentLibraryModelId) return;
+      try {
+        const res = await fetch(`/api/library/${currentLibraryModelId}`);
+        if (!res.ok) throw new Error('Failed to load model');
+        const model = await res.json();
+        detailModal.classList.add('hidden');
+        addUserMessage(model.prompt);
+        addAssistantResponse(model.dsl || '', model.bb, model.prompt);
+      } catch (err) {
+        addErrorMessage('Failed to load model: ' + err.message);
+      }
+    });
+
+    // Close modals on backdrop click
+    saveModal.addEventListener('click', (e) => {
+      if (e.target === saveModal) {
+        saveModal.classList.add('hidden');
+        currentModel = null;
+        currentSaveCallback = null;
+      }
+    });
+
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) {
+        detailModal.classList.add('hidden');
+        currentLibraryModelId = null;
+      }
+    });
+
+    // Initialize
+    loadLibrary();
+  </script>
+</body>
+</html>
