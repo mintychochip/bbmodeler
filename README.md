@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <strong>🧊 Blockbench DSL Compiler & Model Server</strong>
+  <strong>Blockbench DSL Compiler & Model Server</strong>
 </p>
 
 <p align="center">
@@ -16,19 +16,19 @@
 
 ---
 
-## ✨ Features
+## Features
 
-- **📝 Simple DSL** — Human-readable syntax for defining cubes, sizes, and textures
-- **🔄 DSL to JSON** — Compile DSL code to valid Blockbench `.bb` format
-- **🌐 REST API** — FastAPI server for remote compilation and model management
-- **📦 Model Library** — Store and retrieve compiled models
-- **✅ Validation** — Built-in bounds checking and error reporting
-- **🎨 Texture Management** — Automatic texture reference generation
-- **🐍 Pure Python** — No Blockbench required to create models
+- **Simple DSL** — Human-readable syntax for defining cubes, sizes, and textures
+- **DSL to JSON** — Compile DSL code to valid Blockbench `.bb` format
+- **REST API** — FastAPI server for remote compilation and model management
+- **Model Library** — Store and retrieve compiled models
+- **Validation** — Built-in bounds checking and error reporting
+- **Texture Management** — Automatic texture reference generation
+- **Pure Python** — No Blockbench required to create models
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Component | Technology |
 |-----------|------------|
@@ -40,7 +40,7 @@
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -113,7 +113,7 @@ The server will be available at `http://localhost:8000`
 
 ---
 
-## 📖 DSL Syntax
+## DSL Syntax
 
 ```
 MODEL "model_name"          # Required: Model identifier
@@ -153,7 +153,7 @@ parent: "base"
 
 ---
 
-## 🔌 API Endpoints
+## API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -172,7 +172,7 @@ curl -X POST http://localhost:8000/compile \
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 bbmodeler/
@@ -186,7 +186,7 @@ bbmodeler/
 
 ---
 
-## 🎯 Use Cases
+## Use Cases
 
 - **Procedural Generation** — Generate models programmatically
 - **Batch Conversion** — Convert multiple DSL files to Blockbench format
@@ -196,7 +196,7 @@ bbmodeler/
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions welcome!
 
@@ -208,12 +208,12 @@ Contributions welcome!
 
 ---
 
-## 📄 License
+## License
 
 MIT License
 
 ---
 
 <p align="center">
-  Made for Minecraft modelers 🎮
+  Made for Minecraft modelers
 </p>
